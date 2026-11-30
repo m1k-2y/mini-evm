@@ -772,4 +772,18 @@ def test_consume_gas_over():
     with pytest.raises(RuntimeError, match="Out of Gas"):
         test_evm.consume_gas(15)
 
+def test_mload_basic():
+
+    bytecode = bytes.fromhex("60005100")
+
+    test_evm = MINIEVM(bytecode, 10)
+
+    test_evm.memory = bytearray(32)
+
+    test_evm.memory[31] = 42
+
+    test_evm.run()
+
+    assert test_evm.stack == [42]
+
     

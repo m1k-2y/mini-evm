@@ -255,18 +255,21 @@ class MINIEVM:
 
         else:
             address_start = self.stack.pop()
+            
+            required_size = address_start + 32
 
-            if (len(self.memory) - 1 < address_start + 32):
-                self.memory.extend(bytearray(address_start + 32 - len(self.memory)))
+            new_size = ((required_size +31) // 32) * 32
 
-                if (len(self.memory) % 32 != 0) :
-                   self.memory.extend(bytearray((len(self.memory) // 32 + 1) * 32 - (len(self.memory) - 1)))
+            if (len(self.memory) < new_size):
+                self.memory.extend(bytearray(new_size - len(self.memory)))
 
             data = self.memory[address_start : address_start + 32]
 
             value = int.from_bytes(data, "big")
 
             self.PUSH(value)
+
+            self.pc += 1
                                    
     def step(self):
 
@@ -339,7 +342,27 @@ class MINIEVM:
                 self.NOT()
 
             elif (self.code[self.pc] == 0x51):
-                self.consume_gas()
+
+                if len(self.stack) < 1:
+                    raise RuntimeError("Stack Underflow")
+
+                address_start = self.stack[-1]
+
+                required_size = address_start + 32
+
+                old_words = len(self.memory) // 32
+                new_words = (required_size + 31) // 32
+
+                old_costs = old_words * 3 + (old_words ** 2 // 512)
+                new_costs = new_words * 3 + (new_words ** 2 // 512)
+
+                costs = max(0, new_costs - old_costs)
+
+                total_costs = 3 + costs
+
+                self.consume_gas(total_costs)
+
+                self.MLOAD()
                       
             else:
                 raise ValueError("Unsupported Opcode")
