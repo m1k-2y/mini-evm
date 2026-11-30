@@ -93,7 +93,7 @@ class MINIEVM:
                 self.PUSH(0)
 
             else:
-                value = int(value1 / value2)
+                value = value1 // value2
 
                 self.PUSH(value)
 
@@ -250,23 +250,24 @@ class MINIEVM:
 
     def MLOAD(self):
 
-        if (len(self.stack) < 2):
+        if (len(self.stack) < 1):
             raise RuntimeError("Stack Underflow")
 
         else:
-            payload = self.stack.pop()
+            address_start = self.stack.pop()
 
-            value = self.stack.pop()
+            if (len(self.memory) - 1 < address_start + 32):
+                self.memory.extend(bytearray(address_start + 32 - len(self.memory)))
 
-            memory_len = len(self.memory)
+                if (len(self.memory) % 32 != 0) :
+                   self.memory.extend(bytearray((len(self.memory) // 32 + 1) * 32 - (len(self.memory) - 1)))
 
-            if (memory_len - 1 < payload + 31):
-                self.memory.extend(bytearray(payload - memory_len + 32))
+            data = self.memory[address_start : address_start + 32]
 
-            
+            value = int.from_bytes(data, "big")
+
+            self.PUSH(value)
                                    
-            
-            
     def step(self):
 
         if (self.pc >= len(self.code)):
@@ -336,7 +337,10 @@ class MINIEVM:
             elif (self.code[self.pc] == 0x19):
                 self.consume_gas(3)
                 self.NOT()
-                
+
+            elif (self.code[self.pc] == 0x51):
+                self.consume_gas()
+                      
             else:
                 raise ValueError("Unsupported Opcode")
     
